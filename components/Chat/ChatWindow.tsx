@@ -16,6 +16,7 @@ import WallpaperModal from "./WallpaperModal";
 import ProfileModal from "@/components/UI/ProfileModal";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import { sendPushNotification } from "@/lib/sendNotification";
+import { motion, AnimatePresence } from "framer-motion"; // Added for typing animation
 
 interface UserData {
     uid: string;
@@ -240,14 +241,12 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
         };
     }, [chatId, user]);
 
-    // FIX: Instant scroll without timeouts
     const scrollToBottom = (smooth = false) => {
         const container = document.getElementById("messages-container");
         if (container) {
             if (smooth) {
                 container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
             } else {
-                // Instantly snap to bottom
                 container.scrollTop = container.scrollHeight;
             }
         }
@@ -264,12 +263,9 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
         }
     };
 
-    // FIX: Snap instantly on load, no timeouts causing visual jumps
     useEffect(() => {
         if (!loadingMore) {
-            scrollToBottom(false); // Snap instantly
-            
-            // Backup snap just in case heavy images finish rendering a split second later
+            scrollToBottom(false); 
             const timeoutId = setTimeout(() => scrollToBottom(false), 150);
             return () => clearTimeout(timeoutId);
         }
@@ -612,11 +608,7 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
                     onClick={() => setShowProfileModal(true)}
                 >
                     <h3 className="font-semibold text-white text-lg tracking-wide truncate drop-shadow-sm">{selectedUser.displayName}</h3>
-                    {isOtherTyping ? (
-                        <p className="text-sm text-[#3ae8ba] font-medium animate-pulse">
-                            typing...
-                        </p>
-                    ) : selectedUser.lastSeen ? (
+                    {selectedUser.lastSeen ? (
                         <p className="text-xs text-white/60">
                             last seen {new Date(selectedUser.lastSeen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </p>
@@ -625,68 +617,36 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
                     )}
                 </div>
                 
-                {/* Header Actions */}
                 <div className="flex items-center gap-1 sm:gap-3 flex-shrink-0">
-                    <button
-                        onClick={() => startCall(selectedUser, 'video')}
-                        className="p-2 text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all"
-                        title="Video Call"
-                    >
+                    <button onClick={() => startCall(selectedUser, 'video')} className="p-2 text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all">
                         <Video size={22} className="sm:w-6 sm:h-6" />
                     </button>
-                    <button
-                        onClick={() => startCall(selectedUser, 'audio')}
-                        className="p-2 text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all"
-                        title="Voice Call"
-                    >
+                    <button onClick={() => startCall(selectedUser, 'audio')} className="p-2 text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all">
                         <Phone size={20} className="sm:w-[22px] sm:h-[22px]" />
                     </button>
                 </div>
                 
-                {/* Dropdown Menu */}
                 <div className="relative flex-shrink-0 ml-1" ref={menuRef}>
-                    <button
-                        onClick={() => setShowMenu(!showMenu)}
-                        className="p-2 text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all"
-                    >
+                    <button onClick={() => setShowMenu(!showMenu)} className="p-2 text-white/80 hover:bg-white/10 hover:text-white rounded-full transition-all">
                         <MoreVertical size={22} className="sm:w-6 sm:h-6" />
                     </button>
-                    {showMenu && (
-                        <div className="absolute right-0 top-14 w-56 bg-black/60 backdrop-blur-2xl rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] py-2 z-50 animate-in fade-in zoom-in duration-200 origin-top-right border border-white/10">
-                            <button
-                                onClick={handleClearChat}
-                                className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium"
+                    <AnimatePresence>
+                        {showMenu && (
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                                className="absolute right-0 top-14 w-56 bg-black/60 backdrop-blur-2xl rounded-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] py-2 z-50 border border-white/10"
                             >
-                                Clear Chat
-                            </button>
-                            {chatSettings?.lastClearedTimestamp && (
-                                <button
-                                    onClick={handleRetrieveChat}
-                                    className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium"
-                                >
-                                    Retrieve Messages
-                                </button>
-                            )}
-                            <button
-                                onClick={() => {
-                                    setShowMenu(false);
-                                    setShowMediaGallery(true);
-                                }}
-                                className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium border-t border-white/10"
-                            >
-                                Media, Links, and Docs
-                            </button>
-                            <button
-                                onClick={() => {
-                                    setShowMenu(false);
-                                    setShowWallpaperModal(true);
-                                }}
-                                className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium"
-                            >
-                                Change Wallpaper
-                            </button>
-                        </div>
-                    )}
+                                <button onClick={handleClearChat} className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium">Clear Chat</button>
+                                {chatSettings?.lastClearedTimestamp && (
+                                    <button onClick={handleRetrieveChat} className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium">Retrieve Messages</button>
+                                )}
+                                <button onClick={() => { setShowMenu(false); setShowMediaGallery(true); }} className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium border-t border-white/10">Media, Links, and Docs</button>
+                                <button onClick={() => { setShowMenu(false); setShowWallpaperModal(true); }} className="w-full text-left px-5 py-3 text-white hover:bg-white/10 transition-colors text-sm font-medium">Change Wallpaper</button>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
                 </div>
             </header>
 
@@ -704,7 +664,7 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
                 }}
             >
                 <div className="flex flex-col justify-end min-h-full">
-                    <div className="space-y-2">
+                    <div className="space-y-0">
                         {visibleMessages.length === 0 && chatSettings?.lastClearedTimestamp && (
                             <div className="text-center py-6">
                                 <span className="bg-black/20 backdrop-blur-md text-white/60 text-xs px-4 py-2 rounded-full border border-white/10 shadow-sm">
@@ -713,25 +673,24 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
                             </div>
                         )}
                         {visibleMessages.map((msg, index) => {
-                            const msgDate = new Date(msg.timestamp);
+                            // Smart Grouping Logic Calculation
                             const prevMsg = index > 0 ? visibleMessages[index - 1] : null;
-                            const prevDate = prevMsg ? new Date(prevMsg.timestamp) : null;
+                            const nextMsg = index < visibleMessages.length - 1 ? visibleMessages[index + 1] : null;
 
-                            const showDateSeparator = !prevDate ||
-                                msgDate.toDateString() !== prevDate.toDateString();
+                            const isFirstInGroup = !prevMsg || prevMsg.senderId !== msg.senderId || (msg.timestamp - prevMsg.timestamp > 1 * 60 * 1000);
+                            const isLastInGroup = !nextMsg || nextMsg.senderId !== msg.senderId || (nextMsg.timestamp - msg.timestamp > 1 * 60 * 1000);
+
+                            const msgDate = new Date(msg.timestamp);
+                            const prevDate = prevMsg ? new Date(prevMsg.timestamp) : null;
+                            const showDateSeparator = !prevDate || msgDate.toDateString() !== prevDate.toDateString();
 
                             const getDateLabel = (date: Date) => {
                                 const today = new Date();
                                 const yesterday = new Date(today);
                                 yesterday.setDate(yesterday.getDate() - 1);
-
                                 if (date.toDateString() === today.toDateString()) return "Today";
                                 if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
-                                return date.toLocaleDateString("en-IN", {
-                                    day: "numeric",
-                                    month: "short",
-                                    year: msgDate.getFullYear() !== today.getFullYear() ? "numeric" : undefined
-                                });
+                                return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: msgDate.getFullYear() !== today.getFullYear() ? "numeric" : undefined });
                             };
 
                             return (
@@ -743,6 +702,7 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
                                             </span>
                                         </div>
                                     )}
+                                    {/* Passing grouping data down to the bubble */}
                                     <MessageBubble
                                         message={msg}
                                         onReply={handleReply}
@@ -753,11 +713,34 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
                                         onEdit={handleEditMessage}
                                         onForward={handleForwardMessage}
                                         onReact={handleReactToMessage}
+                                        isFirstInGroup={isFirstInGroup}
+                                        isLastInGroup={isLastInGroup}
                                     />
                                 </div>
                             );
                         })}
                     </div>
+                    
+                    {/* Animated Typing Bubble */}
+                    <AnimatePresence>
+                        {isOtherTyping && (
+                            <motion.div
+                                initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                                animate={{ opacity: 1, y: 0, scale: 1 }}
+                                exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.15 } }}
+                                className="flex w-full justify-start mt-2 mb-4"
+                            >
+                                <div className="bg-white/10 border border-white/10 rounded-2xl rounded-tl-sm px-4 py-3.5 backdrop-blur-md shadow-lg">
+                                    <div className="flex gap-1.5 items-center justify-center">
+                                        <motion.div animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0 }} className="w-2 h-2 bg-[#3ae8ba]/80 rounded-full" />
+                                        <motion.div animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0.2 }} className="w-2 h-2 bg-[#3ae8ba]/80 rounded-full" />
+                                        <motion.div animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.8, delay: 0.4 }} className="w-2 h-2 bg-[#3ae8ba]/80 rounded-full" />
+                                    </div>
+                                </div>
+                            </motion.div>
+                        )}
+                    </AnimatePresence>
+
                     <div ref={messagesEndRef} className="h-4" />
                 </div>
             </div>
@@ -815,107 +798,44 @@ export default function ChatWindow({ selectedUser, onBack }: ChatWindowProps) {
                 {image && (
                     <div className="mb-3 relative inline-block ml-4">
                         <img src={image || undefined} alt="Preview" className="h-20 rounded-xl border-2 border-white/20 shadow-lg object-cover" />
-                        <button
-                            onClick={() => { setImage(null); setSelectedFile(null); }}
-                            className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold shadow-xl transition-colors"
-                        >
-                            ✕
-                        </button>
+                        <button onClick={() => { setImage(null); setSelectedFile(null); }} className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold shadow-xl transition-colors">✕</button>
                     </div>
                 )}
 
                 <form onSubmit={handleSend} className="flex items-center gap-2 sm:gap-4 max-w-5xl mx-auto">
-                    <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        ref={fileInputRef}
-                        onChange={handleImageSelect}
-                    />
+                    <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageSelect} />
 
                     {!isRecording && (
                         <>
-                            <button
-                                type="button"
-                                onClick={toggleEmojiPicker}
-                                className={`p-2 sm:p-3 rounded-full transition-colors flex-shrink-0 hover:bg-white/10 ${showEmojiPicker ? 'text-[#3ae8ba] bg-white/5' : 'text-white/70'}`}
-                            >
+                            <button type="button" onClick={toggleEmojiPicker} className={`p-2 sm:p-3 rounded-full transition-colors flex-shrink-0 hover:bg-white/10 ${showEmojiPicker ? 'text-[#3ae8ba] bg-white/5' : 'text-white/70'}`}>
                                 <Smile size={26} />
                             </button>
 
-                            <button
-                                type="button"
-                                onClick={() => fileInputRef.current?.click()}
-                                className="p-2 sm:p-3 text-white/70 rounded-full transition-colors flex-shrink-0 hover:bg-white/10 -ml-2 sm:-ml-1"
-                            >
+                            <button type="button" onClick={() => fileInputRef.current?.click()} className="p-2 sm:p-3 text-white/70 rounded-full transition-colors flex-shrink-0 hover:bg-white/10 -ml-2 sm:-ml-1">
                                 <ImageIcon size={26} />
                             </button>
 
                             <div className="flex-1 flex items-center bg-white/5 backdrop-blur-md rounded-full px-4 py-2 sm:py-3 border border-white/10 focus-within:border-[#3ae8ba]/50 focus-within:bg-white/10 transition-all shadow-inner">
-                                <input
-                                    ref={inputRef}
-                                    type="text"
-                                    value={newMessage}
-                                    onChange={handleInputChange}
-                                    placeholder={editingMessage ? "Edit message..." : replyingTo ? "Reply..." : "Type a message..."}
-                                    className="flex-1 min-w-0 bg-transparent text-white placeholder-white/40 text-[15px] sm:text-base focus:outline-none"
-                                />
+                                <input ref={inputRef} type="text" value={newMessage} onChange={handleInputChange} placeholder={editingMessage ? "Edit message..." : replyingTo ? "Reply..." : "Type a message..."} className="flex-1 min-w-0 bg-transparent text-white placeholder-white/40 text-[15px] sm:text-base focus:outline-none" />
                             </div>
                         </>
                     )}
 
-                    {isRecording && (
-                        <VoiceRecorder
-                            onSend={handleVoiceSend}
-                            onCancel={() => setIsRecording(false)}
-                        />
-                    )}
+                    {isRecording && <VoiceRecorder onSend={handleVoiceSend} onCancel={() => setIsRecording(false)} />}
 
                     {!isRecording && (
-                        <button
-                            type={newMessage.trim() || image ? "submit" : "button"}
-                            onClick={(e) => {
-                                if (!newMessage.trim() && !image) {
-                                    e.preventDefault();
-                                    setIsRecording(true);
-                                }
-                            }}
-                            className={`p-3 sm:p-4 rounded-full flex-shrink-0 flex items-center justify-center transition-all shadow-md
-                                ${(newMessage.trim() || image) ? 'bg-[#3ae8ba] text-black hover:bg-[#2bc9a1] hover:shadow-[0_0_15px_rgba(58,232,186,0.5)] hover:scale-105' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}
-                        >
+                        <button type={newMessage.trim() || image ? "submit" : "button"} onClick={(e) => { if (!newMessage.trim() && !image) { e.preventDefault(); setIsRecording(true); } }} className={`p-3 sm:p-4 rounded-full flex-shrink-0 flex items-center justify-center transition-all shadow-md ${(newMessage.trim() || image) ? 'bg-[#3ae8ba] text-black hover:bg-[#2bc9a1] hover:shadow-[0_0_15px_rgba(58,232,186,0.5)] hover:scale-105' : 'bg-white/10 text-white/70 hover:bg-white/20'}`}>
                             {(newMessage.trim() || image) ? <Send size={22} className="ml-1" /> : <Mic size={22} />}
                         </button>
                     )}
                 </form>
             </div>
 
-            <PinModal
-                isOpen={showPinModal}
-                onClose={() => setShowPinModal(false)}
-                onSuccess={onPinSuccess}
-                title="Retrieve Hidden Messages"
-            />
-            <MediaGallery
-                isOpen={showMediaGallery}
-                onClose={() => setShowMediaGallery(false)}
-                messages={messages}
-                onImageClick={(src) => setViewingImage(src)}
-            />
-            <ImageModal
-                src={viewingImage}
-                onClose={() => setViewingImage(null)}
-            />
-            <WallpaperModal
-                isOpen={showWallpaperModal}
-                onClose={() => setShowWallpaperModal(false)}
-                onSelect={handleWallpaperSelect}
-                currentWallpaper={wallpaper}
-            />
-            <ProfileModal
-                isOpen={showProfileModal}
-                onClose={() => setShowProfileModal(false)}
-                user={selectedUser}
-            />
+            <PinModal isOpen={showPinModal} onClose={() => setShowPinModal(false)} onSuccess={onPinSuccess} title="Retrieve Hidden Messages" />
+            <MediaGallery isOpen={showMediaGallery} onClose={() => setShowMediaGallery(false)} messages={messages} onImageClick={(src) => setViewingImage(src)} />
+            <ImageModal src={viewingImage} onClose={() => setViewingImage(null)} />
+            <WallpaperModal isOpen={showWallpaperModal} onClose={() => setShowWallpaperModal(false)} onSelect={handleWallpaperSelect} currentWallpaper={wallpaper} />
+            <ProfileModal isOpen={showProfileModal} onClose={() => setShowProfileModal(false)} user={selectedUser} />
         </div>
     );
 }

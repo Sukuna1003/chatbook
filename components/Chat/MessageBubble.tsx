@@ -18,6 +18,8 @@ interface MessageBubbleProps {
     onEdit?: (message: Message) => void;
     onForward?: (message: Message) => void;
     onReact?: (messageId: string, emoji: string) => void;
+    isFirstInGroup?: boolean; // Resolves the TypeScript Error
+    isLastInGroup?: boolean;  // Resolves the TypeScript Error
 }
 
 const QUICK_REACTIONS = ["❤️", "😂", "😮", "😢", "🙏", "👍"];
@@ -102,7 +104,9 @@ export default function MessageBubble({
     onDelete,
     onEdit,
     onForward,
-    onReact
+    onReact,
+    isFirstInGroup = true,
+    isLastInGroup = true,
 }: MessageBubbleProps) {
     const { user } = useAuth();
     const isMe = message.senderId === user?.uid;
@@ -163,9 +167,30 @@ export default function MessageBubble({
     };
 
     const hasReactions = message.reactions && Object.keys(message.reactions).length > 0;
+    
+    // Smart Grouping Margins: Tightly pack messages in a cluster!
+    const marginBottom = hasReactions ? "mb-6" : (isLastInGroup ? "mb-3" : "mb-[2px]");
 
     return (
-        <div id={`message-${message.id}`} className={cn("relative w-full group", hasReactions ? "mb-6" : "mb-2")}>
+        <div id={`message-${message.id}`} className={cn("relative w-full group", marginBottom, showMenu ? "z-50" : "z-10")}>
+            
+            {/* Focus Mode Overlay: Dims the chat when menu opens */}
+            <AnimatePresence>
+                {showMenu && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 cursor-default"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowMenu(false);
+                            setShowReactions(false);
+                        }}
+                    />
+                )}
+            </AnimatePresence>
+
             <motion.div
                 style={{ opacity, scale, x: -30 }}
                 className="absolute left-0 top-1/2 -translate-y-1/2 text-white/50 z-0"
@@ -182,7 +207,7 @@ export default function MessageBubble({
                 onDragEnd={handleDragEnd}
                 style={{ x }}
                 className={cn(
-                    "flex w-full relative z-10",
+                    "flex w-full relative z-50",
                     isMe ? "justify-end" : "justify-start"
                 )}
             >
@@ -205,8 +230,8 @@ export default function MessageBubble({
                     className={cn(
                         "max-w-[85%] sm:max-w-[75%] lg:max-w-[65%] w-fit px-3.5 py-2 relative transition-all select-none backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.2)] border",
                         isMe
-                            ? "bg-gradient-to-br from-[#3ae8ba]/20 to-[#25d366]/10 border-[#3ae8ba]/30 text-white rounded-2xl rounded-tr-sm message-bubble-out"
-                            : "bg-white/10 border-white/10 text-white rounded-2xl rounded-tl-sm message-bubble-in"
+                            ? cn("bg-gradient-to-br from-[#3ae8ba]/20 to-[#25d366]/10 border-[#3ae8ba]/30 text-white rounded-2xl", isFirstInGroup && "rounded-tr-sm")
+                            : cn("bg-white/10 border-white/10 text-white rounded-2xl", isFirstInGroup && "rounded-tl-sm")
                     )}
                 >
                     {/* Reactions Display */}
@@ -306,7 +331,7 @@ export default function MessageBubble({
                         )}
                     </AnimatePresence>
 
-                    {senderName && !isMe && (
+                    {senderName && !isMe && isFirstInGroup && (
                         <p className="text-xs font-bold text-[#3ae8ba] mb-1 drop-shadow-sm">
                             {senderName}
                         </p>
@@ -363,9 +388,9 @@ export default function MessageBubble({
                             <span className="text-[11px] text-white/60 font-medium min-w-fit tracking-wide drop-shadow-md">
                                 {message.timestamp ? formatDate(new Date(message.timestamp)) : "..."}
                             </span>
-                            {isMe && (
+                            {isMe && isLastInGroup &&(
                                 <span className={cn(
-                                    "flex-shrink-0 flex items-center justify-center", // Fixed squishing without aggressive wrap
+                                    "flex-shrink-0 flex items-center justify-center", 
                                     message.read ? "text-[#3ae8ba]" : "text-white/50"
                                 )}>
                                     <svg viewBox="0 0 16 11" className="w-[16px] h-[11px] fill-current flex-shrink-0 drop-shadow-sm">
